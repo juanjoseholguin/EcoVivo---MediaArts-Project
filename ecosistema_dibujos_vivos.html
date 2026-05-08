@@ -858,15 +858,21 @@ fileInput.addEventListener('change', (e) => {
     form.append('startY', String(startY));
     form.append('size', String(size));
 
-    // Nota: server.js hace parsing multipart básico; usamos fetch FormData.
+    // Upload compatible con funciones serverless en /api/upload.
     fetch('/api/upload', {
       method: 'POST',
       body: form,
     })
-      .then(r => r.json())
+      .then(async (r) => {
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const errMsg = payload?.error || payload?.details || `HTTP ${r.status}`;
+          throw new Error(errMsg);
+        }
+        return payload;
+      })
       .then(({ ok, url }) => {
         if (!ok || !url) throw new Error('Upload failed');
-        // cargar la imagen desde /uploads para persistencia (y persistir posición/tamaño)
         spawnCreature(url, nombre);
       })
       .catch(err => {
@@ -912,7 +918,14 @@ uploadZone.addEventListener('drop', (e) => {
       method: 'POST',
       body: form,
     })
-      .then(r => r.json())
+      .then(async (r) => {
+        const payload = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          const errMsg = payload?.error || payload?.details || `HTTP ${r.status}`;
+          throw new Error(errMsg);
+        }
+        return payload;
+      })
       .then(({ ok, url }) => {
         if (!ok || !url) throw new Error('Upload failed');
         spawnCreature(url, nombre);
@@ -938,6 +951,7 @@ window.addEventListener('resize', resizeCanvas);
 async function loadPersistedCreatures() {
   try {
     const res = await fetch('/api/images');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !Array.isArray(data.images)) return;
 
