@@ -877,11 +877,13 @@ async function achicar(file) {
   return new Promise((ok) => c.toBlob((b) => ok(b || file), 'image/webp', 0.9));
 }
 
+const NOMBRES = ['Carey', 'Martillo', 'Manta', 'Sierra', 'Coral', 'Marea', 'Perla', 'Espuma', 'Brisa', 'Ola'];
+
 async function subir(file) {
   if (!file.type.startsWith('image/')) return avisar('Ese archivo no es una imagen. Usa PNG, JPG o WEBP.', 6000);
 
-  let nombre = prompt('¿Cómo se llama tu criatura? (Puedes dejarlo vacío para nombre aleatorio)');
-  if (!nombre || nombre.trim() === '') nombre = null;
+  const nombre = (prompt('¿Cómo se llama tu criatura? (Puedes dejarlo vacío para nombre aleatorio)') || '').trim()
+    || NOMBRES[Math.floor(Math.random() * NOMBRES.length)];
 
   // Ir al acuario en cuanto el usuario confirma el nombre
   mostrarAcuario();
@@ -890,7 +892,7 @@ async function subir(file) {
   try {
     const form = new FormData();
     form.append('file', await achicar(file), file.name);
-    form.append('name', nombre || '');
+    form.append('name', nombre);
     // Persistir startX/startY/size para reproducir la misma posición al recargar
     form.append('startX', String(5 + Math.random() * 80));
     form.append('startY', String(10 + Math.random() * 20));
